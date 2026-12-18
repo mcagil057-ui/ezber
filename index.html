@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ezber Dinleme</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="theme-color" content="#0d4a42">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, saygılı, az renk; bir ezber defteri.
+   IDEA: mushaf sayfasının tezhipli başlık kartuşu; çalan sure o kartuşta durur.
+   PICTURE: sekiz köşeli yıldız (rub'ül-hizb) çalarken yavaşça döner, dolan halka ilerlemeyi gösterir.
+   COLOUR and TYPE: zümrüt #0d4a42 alan, altın #c59a3c tezhip, kâğıt beyazı; Figtree metin, Amiri başlık.
+   LAYOUT: üstte çalar (tam genişlik zümrüt bant), altında süzgeç ve tek sütun liste. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#0f1513);--ink:light-dark(#18211f,#e9ece8);--mut:light-dark(#5d6966,#9aa6a2);
+--em:#0d4a42;--em2:light-dark(#e3eeeb,#17302b);--gold:#c59a3c;--line:light-dark(#e4e2da,#25302d);--card:light-dark(#fff,#151d1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{background:var(--em);color:#f4efe2;padding:clamp(20px,4vw,44px) max(5vw,16px) 26px}
+.wrap{max-width:760px;margin:0 auto}
+.player{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:center}
+.star{width:150px;height:150px;position:relative}
+.star svg{width:100%;height:100%;display:block}
+#rot{transform-origin:75px 75px}
+.playing #rot{animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.playing #rot{animation:none}}
+.lab{font-size:13px;color:#d9c48f;margin:0}
+h1{font:700 clamp(32px,7vw,48px)/1.05 Amiri,serif;margin:2px 0 4px;text-wrap:balance}
+.sub{color:#c9d6d2;font-size:15px;margin:0}
+.bar{margin-top:18px;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;font-size:13px;color:#c9d6d2}
+input[type=range]{flex:1;accent-color:var(--gold);height:30px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.btn{min-height:44px;min-width:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:transparent;padding:0 16px;color:#f4efe2}
+.btn:focus-visible,.it:focus-visible,.chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.play{background:var(--gold);color:#1c1606;border:0;font-weight:700;min-width:110px}
+.on{background:rgba(197,154,60,.22);border-color:var(--gold)}
+.cnt{font-size:13px;color:#d9c48f;margin-left:auto}
+.mode{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mode .btn{font-size:14px;min-height:40px}
+main{padding:20px max(5vw,16px) 60px}
+.filt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:14px}
+.chip.on{background:var(--em);border-color:var(--em);color:#fff}
+#q{flex:1 1 160px;min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-size:16px}
+h2{font-size:15px;color:var(--mut);font-weight:600;margin:22px 0 6px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.it{flex:1;display:flex;align-items:center;gap:12px;background:none;border:0;text-align:left;padding:12px 4px;min-height:56px}
+.num{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--em2);font-size:12px;font-weight:700;color:var(--mut)}
+.cur .num{background:var(--gold);color:#1c1606}
+.nm{font-weight:600}.nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.dur{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{width:44px;height:44px;flex:none;border:0;background:none;display:grid;place-items:center}
+.ok span{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:transparent}
+.ok.y span{background:#2f7a4f;border-color:#2f7a4f;color:#fff}
+.note{color:var(--mut);font-size:13px;margin-top:22px}
+.off{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.off p{margin:0;flex:1 1 220px;font-size:14px;color:var(--mut)}
+.off p b{color:var(--ink)}
+.off .chip{font-weight:600}
+.off[hidden]{display:none}
+@media(max-width:600px){.player{grid-template-columns:96px minmax(0,1fr);gap:16px}.star{width:96px;height:96px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="player" id="pl">
+  <div class="star"><svg viewBox="0 0 150 150" aria-hidden="true">
+   <circle cx="75" cy="75" r="70" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="4"/>
+   <circle id="ring" cx="75" cy="75" r="70" fill="none" stroke="#c59a3c" stroke-width="4" stroke-linecap="round" stroke-dasharray="439.8" stroke-dashoffset="439.8" transform="rotate(-90 75 75)"/>
+   <g id="rot">
+    <rect x="32" y="32" width="86" height="86" fill="#14594f" stroke="#c59a3c" stroke-width="2"/>
+    <rect x="32" y="32" width="86" height="86" fill="#14594f" stroke="#c59a3c" stroke-width="2" transform="rotate(45 75 75)"/>
+    <circle cx="75" cy="75" r="30" fill="#0d4a42" stroke="#e3c77a" stroke-width="1.5"/>
+    <circle cx="75" cy="75" r="22" fill="none" stroke="#c59a3c" stroke-width="1" stroke-dasharray="3 4"/>
+   </g>
+   <text id="snum" x="75" y="83" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="22" fill="#f4efe2"></text>
+  </svg></div>
+  <div>
+   <p class="lab">İmam Mâhir el-Muaykılî</p>
+   <h1 id="ttl">Bir sure seçin</h1>
+   <p class="sub" id="det">Listeden dokununca çalmaya başlar</p>
+  </div>
+ </div>
+ <div class="bar"><span id="tc">0:00</span><input type="range" id="sk" min="0" max="100" step="0.1" value="0" aria-label="Konum"><span id="td">0:00</span></div>
+ <div class="ctl">
+  <button class="btn" id="prev" aria-label="Önceki">◀◀</button>
+  <button class="btn play" id="pp">Çal</button>
+  <button class="btn" id="next" aria-label="Sonraki">▶▶</button>
+  <button class="btn" id="spd" aria-label="Hız">1×</button>
+  <span class="cnt" id="cnt"></span>
+ </div>
+ <div class="mode" role="group" aria-label="Döngü">
+  <button class="btn on" data-m="one">Bu sureyi sonsuz tekrarla</button>
+  <button class="btn" data-m="list">Listeyi sırayla döngüle</button>
+ </div>
+</div></header>
+<main><div class="wrap">
+ <div class="off" id="off" hidden><p id="offm"></p><button class="chip" id="offb">Telefona indir</button></div>
+ <div class="filt">
+  <button class="chip on" data-f="all">Tümü</button>
+  <button class="chip" data-f="todo">Çalışılacak</button>
+  <button class="chip" data-f="done">Ezberlenen</button>
+  <input id="q" type="search" placeholder="Ara: Yasin, Bakara…" aria-label="Ara">
+ </div>
+ <div id="out"></div>
+ <p class="note">Sağdaki daire ezberlediklerinizi işaretler; bu telefonda saklanır. "Listeyi sırayla döngüle" seçiliyken o an süzgeçte görünen sureler sırayla çalar. Bütün sesler hocanın kesintisiz murattal kaydından (mp3quran.net). Her parça hocanın besmelesiyle başlar; ayet grupları aynı kayıttan, ayetler arasındaki nefes yerinden kesildi. Bütün parçalar aynı ses yüksekliğine getirildi.</p>
+</div></main>
+<audio id="au" preload="metadata" playsinline></audio>
+<script>
+{
+const D=[["nebe","Nebe",78,1,40,1,211],["mulk","Mülk",67,1,30,1,321],["yasin","Yâsîn",36,1,83,1,692],["ihlas","İhlâs",112,1,4,1,15],["felak","Felak",113,1,5,1,22],["nas","Nâs",114,1,6,1,27],["kafirun","Kâfirûn",109,1,6,1,32],["nasr","Nasr",110,1,3,1,22],["tebbet","Tebbet",111,1,5,1,29],["kureys","Kureyş",106,1,4,1,24],["maun","Mâûn",107,1,7,1,30],["kevser","Kevser",108,1,3,1,16],["asr","Asr",103,1,3,1,18],["humeze","Hümeze",104,1,9,1,40],["fil","Fil",105,1,5,1,28],["karia","Kâria",101,1,11,1,43],["tekasur","Tekâsür",102,1,8,1,33],["zilzal","Zilzâl",99,1,8,1,43],["adiyat","Âdiyât",100,1,11,1,49],["beyyine","Beyyine",98,1,8,0,94],["kadir","Kadir",97,1,5,1,30],["tin","Tîn",95,1,8,1,72],["insirah","İnşirah",94,1,8,1,54],["duha","Duhâ",93,1,11,1,46],["sems","Şems",91,1,15,0,60],["ala","A'lâ",87,1,19,0,77],["bakara153","Bakara 153-157",2,153,157,1,69],["bakara285","Bakara 285-286",2,285,286,1,72],["bakara103","Bakara 103-108",2,103,108,1,105],["bakara1","Bakara 1-5",2,1,5,1,49],["aliimran16","Âl-i İmrân 16-19",3,16,19,1,75],["aliimran8","Âl-i İmrân 8-11",3,8,11,1,58],["aliimran102","Âl-i İmrân 102-109",3,102,109,0,136],["aliimran144","Âl-i İmrân 144-148",3,144,148,0,104],["aliimran189","Âl-i İmrân 189-194",3,189,194,0,104],["isra23","İsrâ 23-27",17,23,27,0,75],["tevbe126","Tevbe 126-129",9,126,129,0,72],["enbiya101","Enbiyâ 101-107",21,101,107,0,78],["isra78","İsrâ 78-84",17,78,84,0,88],["fussilet30","Fussilet 30-36",41,30,36,0,104],["lokman13","Lokmân 13-19",31,13,19,0,117],["muminun1","Mü'minûn 1-11",23,1,11,1,65],["cuma9","Cuma 9-11",62,9,11,1,57],["hasr22","Haşr 22-24",59,22,24,1,57],["fetih27","Fetih 27-29",48,27,29,0,107],["vakia","Vâkıa",56,1,96,0,480]]
+ .map(([id,n,s,a,b,d,t])=>({id,n,s,a,b,d,t,full:a===1&&!/ \d/.test(n)}));
+const V='3',ses=id=>'audio/'+id+'.mp3?v='+V;
+const $=i=>document.getElementById(i),au=$('au');
+const st=k=>{try{return JSON.parse(localStorage.getItem('ezber-'+k))}catch(e){return null}};
+const sv=(k,v)=>{try{localStorage.setItem('ezber-'+k,JSON.stringify(v))}catch(e){}};
+const marks=st('marks')||{};D.forEach(x=>{if(x.id in marks)x.d=marks[x.id]});
+let cur=-1,mode=st('mode')||'one',filt='all',q='',loops=0,last=0,speeds=[0.75,1,1.25],sp=st('spd')??1;
+const fm=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ']/g,'').replace(/ı/g,'i');
+const visible=()=>D.map((x,i)=>i).filter(i=>{const x=D[i];return(filt==='all'||(filt==='done')===!!x.d)&&(!q||norm(x.n).includes(q))});
+const sub=x=>x.full?`${x.b} ayet · tam sure`:`${x.b-x.a+1} ayet`;
+function render(){
+ const v=visible(),grp=[['Sureler',v.filter(i=>D[i].full)],['Ayet grupları',v.filter(i=>!D[i].full)]];
+ $('out').innerHTML=grp.filter(g=>g[1].length).map(([h,ix])=>`<h2>${h}</h2><ul class="list">`+ix.map(i=>{const x=D[i];return`<li class="row${i===cur?' cur':''}"><button class="it" data-i="${i}"><span class="num">${x.s}</span><span class="nm">${esc(x.n)}<small>${sub(x)}</small></span><span class="dur">${fm(x.t)}</span></button><button class="ok${x.d?' y':''}" data-k="${i}" aria-label="${esc(x.n)} ezberlendi" aria-pressed="${!!x.d}"><span>✓</span></button></li>`}).join('')+'</ul>').join('')||'<p class="note">Bu süzgeçte sure yok.</p>';
+}
+function setMode(m){mode=m;sv('mode',m);au.loop=m==='one';document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+function load(i,play=true){
+ cur=i;const x=D[i];loops=0;last=0;au.src=ses(x.id);au.playbackRate=speeds[sp];
+ $('ttl').textContent=x.n;$('det').textContent=sub(x)+' · '+fm(x.t);$('snum').textContent=x.s;$('cnt').textContent='';
+ sv('last',x.id);render();
+ if('mediaSession'in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:x.n,artist:'Mâhir el-Muaykılî',album:'Ezber'})}catch(e){}}
+ if(play)go();
+}
+function go(){au.playbackRate=speeds[sp];const p=au.play();if(p)p.catch(()=>{$('det').textContent='Çalmak için Çal düğmesine dokunun'})}
+function step(d){const v=visible();if(!v.length)return;let k=v.indexOf(cur);k=k<0?0:(k+d+v.length)%v.length;load(v[k])}
+au.addEventListener('play',()=>{$('pp').textContent='Duraklat';$('pl').classList.add('playing')});
+au.addEventListener('pause',()=>{$('pp').textContent='Çal';$('pl').classList.remove('playing')});
+au.addEventListener('timeupdate',()=>{
+ const d=au.duration||D[cur]?.t||1,t=au.currentTime;
+ if(au.loop&&t+1<last&&last>d-3){loops++;$('cnt').textContent=loops+'. tekrar bitti'}last=t;
+ $('tc').textContent=fm(t);$('td').textContent=fm(d);$('sk').value=t/d*100;
+ $('ring').setAttribute('stroke-dashoffset',439.8*(1-t/d));
+});
+au.addEventListener('ended',()=>{if(mode==='list')step(1);else{au.currentTime=0;go()}});
+$('sk').addEventListener('input',e=>{if(au.duration)au.currentTime=e.target.value/100*au.duration});
+$('pp').addEventListener('click',()=>{if(cur<0){const v=visible();if(v.length)load(v[0]);return}au.paused?go():au.pause()});
+$('prev').addEventListener('click',()=>{if(au.currentTime>3){au.currentTime=0}else step(-1)});
+$('next').addEventListener('click',()=>step(1));
+$('spd').addEventListener('click',()=>{sp=(sp+1)%speeds.length;sv('spd',sp);au.playbackRate=speeds[sp];$('spd').textContent=speeds[sp]+'×'});
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.f;document.querySelectorAll('[data-f]').forEach(c=>c.classList.toggle('on',c===b));render()}));
+$('q').addEventListener('input',e=>{q=norm(e.target.value.trim());render()});
+$('out').addEventListener('click',e=>{
+ const k=e.target.closest('[data-k]');if(k){const x=D[+k.dataset.k];x.d=x.d?0:1;marks[x.id]=x.d;sv('marks',marks);render();return}
+ const it=e.target.closest('[data-i]');if(it){const i=+it.dataset.i;if(i===cur){au.paused?go():au.pause()}else load(i)}
+});
+if('mediaSession'in navigator){try{navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1))}catch(e){}}
+$('spd').textContent=speeds[sp]+'×';setMode(mode);
+const li=D.findIndex(x=>x.id===st('last'));if(li>=0)load(li,false);else render();
+// Telefona indir: sayfa ve bütün sesler bu cihazda saklanır; sonra bilgisayar kapalıyken ve internetsiz de çalar.
+(async()=>{
+ const bizim=/github\.io$|trycloudflare\.com$|^127\.0\.0\.1$|^localhost$/.test(location.hostname);
+ const yok=t=>{if(!bizim)return;$('off').hidden=false;$('offb').hidden=true;$('offm').innerHTML='Telefona kaydetme açılamadı: '+esc(t)};
+ if(!('serviceWorker'in navigator)||!('caches'in window))return yok('tarayıcı desteklemiyor');
+ try{await navigator.serviceWorker.register('sw.js')}catch(e){return yok(e&&e.message||String(e))}
+ const box=$('off'),m=$('offm'),b=$('offb'),C='ezber-'+V,MB=33;
+  const say=async()=>{const c=await caches.open(C);let k=0;for(const x of D)if(await c.match(ses(x.id)))k++;return k};
+ const goster=async()=>{
+  const k=await say();box.hidden=false;
+  if(k===D.length){m.innerHTML='<b>Telefonda kayıtlı.</b> İnternet ya da bilgisayar olmadan da çalar.';b.hidden=true;return}
+  b.hidden=false;b.disabled=false;b.textContent=k?'İndirmeye devam et':'Telefona indir ('+MB+' MB)';
+  m.innerHTML=(k?'<b>'+k+'/'+D.length+' parça kayıtlı.</b> ':'')+'İndirince internetsiz de çalar.';
+ };
+ b.addEventListener('click',async()=>{
+  b.disabled=true;m.innerHTML='<b>Hazırlanıyor…</b>';
+  // persist() bazı Safari sürümlerinde hiç dönmüyor: bekleme
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+  let k=0,hata=0,son='';
+  try{
+  const c=await caches.open(C);
+  try{await c.add('./');for(const f of['manifest.webmanifest','ikon-180.png','ikon-512.png'])await c.add(f).catch(()=>{})}catch(e){}
+  for(const x of D){
+   const u=ses(x.id);
+   if(!(await c.match(u))){try{const r=await fetch(u,{cache:'reload'});if(!r.ok)throw new Error('kod '+r.status);await c.put(u,r)}catch(e){hata++;son=e&&e.message||String(e)}}
+   k++;m.innerHTML='<b>İndiriliyor: '+k+'/'+D.length+'</b> '+esc(x.n);
+  }
+  }catch(e){hata=hata||1;son=e&&e.message||String(e)}
+  await goster().catch(()=>{});b.disabled=false;
+  if(hata)m.innerHTML+=' ('+hata+' parça inmedi: '+esc(son)+'. Tekrar dokunun.)';
+ });
+ // Kayıt eksikse (ilk açılış ya da Safari kaydı sildiyse) internet varken kendiliğinden indir.
+ goster().then(()=>{if(!b.hidden&&navigator.onLine)b.click()}).catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
